@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-09T03:01:51+08:00",
-  "count": 3,
+  "updated_at": "2026-12-09T03:05:14+08:00",
+  "count": 4,
   "records": [
     {
       "id": "nk:0ab29b981ef4cdcf5f01486b468213fff2c98d9e",
@@ -24,6 +24,14 @@
       "remark": "朝闻2073706556",
       "payer": "朝闻",
       "paid_at": "2026-12-09T03:01:49+08:00",
+      "source": "ocr"
+    },
+    {
+      "id": "nk:fe799417e4b8af3f4b783e2ccf3d96847b544965",
+      "amount": "0.01",
+      "remark": "",
+      "payer": "朝闻",
+      "paid_at": "2026-12-09T03:05:12+08:00",
       "source": "ocr"
     }
   ]
