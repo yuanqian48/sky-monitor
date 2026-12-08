@@ -1,5 +1,14 @@
 {
-  "updated_at": "2026-12-09T02:23:43+08:00",
-  "count": 0,
-  "records": []
+  "updated_at": "2026-12-09T02:59:39+08:00",
+  "count": 1,
+  "records": [
+    {
+      "id": "nk:0ab29b981ef4cdcf5f01486b468213fff2c98d9e",
+      "amount": "0.10",
+      "remark": "",
+      "payer": "朝闻",
+      "paid_at": "2026-12-09T02:59:37+08:00",
+      "source": "ocr"
+    }
+  ]
 }
