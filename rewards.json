@@ -1,5 +1,14 @@
 {
-  "updated_at": "2026-12-09T02:22:43+08:00",
-  "count": 0,
-  "records": []
+  "updated_at": "2026-12-09T02:23:37+08:00",
+  "count": 1,
+  "records": [
+    {
+      "id": "nk:e2e-board-test-001",
+      "amount": "20.00",
+      "remark": "朝闻 10001",
+      "payer": "凌晨",
+      "paid_at": "2026-12-09T02:20:00+08:00",
+      "source": "ocr"
+    }
+  ]
 }
