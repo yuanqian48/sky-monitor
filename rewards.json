@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-09T03:05:14+08:00",
-  "count": 4,
+  "updated_at": "2026-12-09T03:09:14+08:00",
+  "count": 5,
   "records": [
     {
       "id": "nk:0ab29b981ef4cdcf5f01486b468213fff2c98d9e",
@@ -32,6 +32,14 @@
       "remark": "",
       "payer": "朝闻",
       "paid_at": "2026-12-09T03:05:12+08:00",
+      "source": "ocr"
+    },
+    {
+      "id": "nk:cdf941673d4dfe45e66277ef4d5b4d9e17fb8f70",
+      "amount": "0.50",
+      "remark": "老大我只有这些了，希望老大不要嫌",
+      "payer": "风屿",
+      "paid_at": "2026-12-09T03:09:06+08:00",
       "source": "ocr"
     }
   ]
