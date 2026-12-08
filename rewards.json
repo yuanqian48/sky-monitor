@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-09T03:13:44+08:00",
-  "count": 7,
+  "updated_at": "2026-12-09T03:16:34+08:00",
+  "count": 8,
   "records": [
     {
       "id": "nk:0ab29b981ef4cdcf5f01486b468213fff2c98d9e",
@@ -48,6 +48,14 @@
       "remark": "",
       "payer": "fly",
       "paid_at": "2026-12-09T03:09:37+08:00",
+      "source": "ocr"
+    },
+    {
+      "id": "nk:760cbcd80d1a0e7370ce171c1e63896b81bb8868",
+      "amount": "0.50",
+      "remark": "小雨3589283716",
+      "payer": "fly",
+      "paid_at": "2026-12-09T03:13:37+08:00",
       "source": "ocr"
     },
     {
