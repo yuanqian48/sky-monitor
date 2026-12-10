@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-10T19:55:09+08:00",
-  "count": 37,
+  "updated_at": "2026-12-10T20:07:50+08:00",
+  "count": 38,
   "records": [
     {
       "id": "2e76595f9fead732d860775416a881d6f9e0e758",
@@ -296,6 +296,14 @@
       "remark": "阿言",
       "payer": "阿言",
       "paid_at": "2026-12-10T19:55:04+08:00",
+      "source": "ocr"
+    },
+    {
+      "id": "f7aa30d52b0fdbf988e62cdd79108d8626d3b4b2",
+      "amount": "30.00",
+      "remark": "ID：mio。os如果能把特定好友置顶",
+      "payer": "留言 ID：mio。os如果能把特定好友置顶",
+      "paid_at": "2026-12-10T20:07:44+08:00",
       "source": "ocr"
     }
   ]
