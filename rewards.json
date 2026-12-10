@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-10T21:15:35+08:00",
-  "count": 39,
+  "updated_at": "2026-12-10T23:43:45+08:00",
+  "count": 40,
   "records": [
     {
       "id": "2e76595f9fead732d860775416a881d6f9e0e758",
@@ -304,6 +304,14 @@
       "remark": "ID：mio。os如果能把特定好友置顶",
       "payer": "留言 ID：mio。os如果能把特定好友置顶",
       "paid_at": "2026-12-10T20:07:44+08:00",
+      "source": "ocr"
+    },
+    {
+      "id": "67333b15ecb6a9011cc22238c4db0b512e03982d",
+      "amount": "40.00",
+      "remark": "事与愿违",
+      "payer": "Lonely孤独者”",
+      "paid_at": "2026-12-10T21:15:30+08:00",
       "source": "ocr"
     },
     {
