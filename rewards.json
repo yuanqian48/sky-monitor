@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-11T01:38:43+08:00",
-  "count": 39,
+  "updated_at": "2026-12-11T03:07:15+08:00",
+  "count": 40,
   "records": [
     {
       "id": "03bb3660d6a5529d42eeab9e3a28aad912f1d17b",
@@ -312,6 +312,14 @@
       "remark": "胡巴",
       "payer": "胡巴",
       "paid_at": "2026-12-11T00:53:34+08:00",
+      "source": "ocr"
+    },
+    {
+      "id": "2bbdcdb87af153284a20bb136ef3604e8a3446ae",
+      "amount": "0.25",
+      "remark": "老大加油",
+      "payer": "留言 老大加油",
+      "paid_at": "2026-12-11T03:07:08+08:00",
       "source": "ocr"
     }
   ]
