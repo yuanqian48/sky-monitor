@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>远程配置可视化编辑器 · FdVoyeurism-Sky</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --surface:#fff; --surface2:#f8fafc; --line:#e3e8ef;
+    --text:#1f2937; --muted:#6b7280; --accent:#2563eb; --accent2:#dbeafe;
+    --ok:#059669; --warn:#d97706; --err:#dc2626; --shadow:0 1px 3px rgba(16,24,40,.08),0 8px 24px rgba(16,24,40,.05);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:8px;padding:7px 14px;transition:.15s}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:#1d4ed8;color:#fff}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  input,textarea{font:inherit;color:var(--text);border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:7px 10px;outline:none;width:100%}
+  input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent2)}
+  textarea{resize:vertical;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px}
+  .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 24px;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+  .brand{font-size:17px;font-weight:700;display:flex;align-items:center;gap:10px}
+  .badge{font-size:11px;font-weight:600;background:var(--accent2);color:var(--accent);padding:3px 8px;border-radius:999px}
+  .top-actions{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12.5px}
+  .layout{display:flex;min-height:calc(100vh - 121px)}
+  .sidebar{width:226px;flex:0 0 226px;background:var(--surface);border-right:1px solid var(--line);padding:16px 12px;position:sticky;top:60px;height:calc(100vh - 121px);overflow:auto}
+  .nav-title{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;padding:8px 10px 6px;font-weight:700}
+  .nav-item{display:block;width:100%;text-align:left;border:0;background:transparent;padding:9px 11px;border-radius:8px;color:var(--text);margin-bottom:2px}
+  .nav-item:hover{background:var(--surface2);color:var(--text)}
+  .nav-item.active{background:var(--accent2);color:var(--accent);font-weight:600}
+  .nav-item .cnt{float:right;color:var(--muted);font-size:11px;font-weight:400}
+  .side-tip{margin-top:18px;padding:12px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;font-size:11.5px;color:var(--muted);line-height:1.7}
+  .side-tip b{color:var(--text)}
+  .content{flex:1;padding:22px 28px 90px;max-width:1180px}
+  .panel{display:none}
+  .panel.active{display:block}
+  .panel h2{margin:0 0 4px;font-size:20px}
+  .panel .desc{color:var(--muted);font-size:13px;margin:0 0 18px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:18px 20px;margin-bottom:16px}
+  .card h3{margin:0 0 14px;font-size:14px;display:flex;align-items:center;gap:8px}
+  .card h3::before{content:"";width:3px;height:15px;background:var(--accent);border-radius:2px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px 18px}
+  .field label{display:block;font-size:12px;font-weight:600;margin-bottom:5px}
+  .field .path{font:10.5px ui-monospace,monospace;color:var(--muted);margin-left:6px;font-weight:400}
+  .field .hint{font-size:11px;color:var(--muted);margin-top:4px}
+  .field.wide{grid-column:1/-1}
+  .checkbox-row{display:flex;align-items:center;gap:9px;padding-top:22px}
+  .checkbox-row input{width:auto}
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .toolbar .spacer{flex:1}
+  .muted{color:var(--muted)}
+  .mono{font-family:ui-monospace,Consolas,monospace}
+  .str-list{border:1px solid var(--line);border-radius:10px;overflow:hidden;max-height:620px;overflow-y:auto}
+  .str-row{display:grid;grid-template-columns:minmax(180px,42%) 1fr 62px;gap:10px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line)}
+  .str-row:last-child{border-bottom:0}
+  .str-row:nth-child(odd){background:var(--surface2)}
+  .str-key{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+  .str-key.changed{color:var(--accent);font-weight:600}
+  .str-row input{padding:5px 8px;font-size:12.5px}
+  .str-row button{padding:4px 6px;font-size:11px}
+  .notice{padding:10px 12px;border-radius:9px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12.5px;margin-bottom:14px}
+  .notice.ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+  .notice.err{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+  .bottombar{position:fixed;bottom:0;left:226px;right:0;z-index:20;display:flex;align-items:center;gap:10px;padding:12px 24px;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -2px 12px rgba(16,24,40,.06)}
+  .bottombar .spacer{flex:1}
+  .kv{display:flex;gap:8px;align-items:baseline;font-size:12px;color:var(--muted)}
+  .kv b{color:var(--text);font-size:14px}
+  .steps{font-size:12.5px;color:var(--muted);line-height:1.9}
+  .steps li{margin-bottom:3px}
+  .steps code{background:var(--surface2);border:1px solid var(--line);padding:1px 5px;border-radius:4px;font-size:11.5px}
+  #envOut{height:120px;font-size:11px;word-break:break-all}
+  .verdict{font-weight:700}
+  .verdict.ok{color:var(--ok)} .verdict.err{color:var(--err)}
+  @media(max-width:820px){.sidebar{display:none}.bottombar{left:0}.content{padding:16px}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">远程配置可视化编辑器 <span class="badge">FdVoyeurism-Sky</span></div>
+  <div class="top-actions">
+    <span class="kv">注入字段 <b id="statFields">0</b></span>
+    <span class="kv">Body <b id="statBytes">0 B</b></span>
+    <span class="kv">文案改动 <b id="statChanged">0</b></span>
+    <button id="btnLoad">粘贴信封加载</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="nav-title">配置分组</div>
+    <div id="navList"></div>
+    <div class="nav-title">高级</div>
+    <button class="nav-item" data-panel="json">JSON 源码 <span class="cnt">raw</span></button>
+    <button class="nav-item" data-panel="sign">签名与发布 <span class="cnt">sign</span></button>
+    <div class="side-tip">
+      <b>改配置不用发版。</b><br>
+      改完生成签名信封，覆盖仓库里的 <code>remote-config.txt</code>。App 下次启动自动拉取并验签，不触发强制更新。<br><br>
+      <b>私钥不出本机。</b><br>
+      签名在浏览器本地完成，私钥文件只读入内存，不会上传。
+    </div>
+  </nav>
+
+  <main class="content">
+    <section class="panel active" id="panel-basic">
+      <h2>基础信息</h2>
+      <p class="desc">config_version 建议每次改动 +1，方便从日志确认客户端是否拉到了新配置。</p>
+      <div class="card"><div class="grid" id="grid-basic"></div></div>
+    </section>
+
+    <section class="panel" id="panel-api">
+      <h2>接口域名与鉴权</h2>
+      <p class="desc">对应 Rust 覆盖层 api.* 路径。留空会回退到编译常量，但这里默认带出的是线上值，改前请确认。</p>
+      <div class="card"><h3>域名与主机</h3><div class="grid" id="grid-api"></div></div>
+      <div class="card"><h3>接口路径</h3><div class="grid" id="grid-paths"></div></div>
+    </section>
+
+    <section class="panel" id="panel-version">
+      <h2>版本与协议参数</h2>
+      <p class="desc">version.* 影响请求头 / UA / 支付参数；不要随意改动，除非接口方调整。</p>
+      <div class="card"><div class="grid" id="grid-version"></div></div>
+    </section>
+
+    <section class="panel" id="panel-join">
+      <h2>UDP 进房参数</h2>
+      <p class="desc">join.* 用于进房握手。HASHES / NETVERSION 是数组，留空表示不下发（保留编译常量）。</p>
+      <div class="card"><div class="grid" id="grid-join"></div></div>
+    </section>
+
+    <section class="panel" id="panel-ui">
+      <h2>界面配置</h2>
+      <p class="desc">ui.login.* 由 Kotlin RemoteConfig.loginUi() 读取；页脚文案也可以到「文案」页搜索修改。</p>
+      <div class="card"><div class="grid" id="grid-session"></div></div>
+      <div class="card"><h3>登录页</h3><div class="grid" id="grid-ui"></div></div>
+    </section>
+
+    <section class="panel" id="panel-strings">
+      <h2>界面文案（<span id="strTotal">0</span> 条）</h2>
+      <p class="desc">左侧是代码中埋点的原文（即配置 key），右侧是下发文案。只有结果与原文不同才会记为改动；留空等同于恢复原文。</p>
+      <div class="notice">注意：key 必须与 App 内埋点原文逐字一致（含空格、标点、{0} 占位符），新 key 不会生效。要新增文案埋点需改代码并发版。</div>
+      <div class="toolbar">
+        <input id="strSearch" placeholder="搜索原文或文案…" style="max-width:320px">
+        <label class="checkbox-row" style="padding:0"><input type="checkbox" id="strOnlyChanged"> 只看已改</label>
+        <span class="spacer"></span>
+        <button id="btnStrResetAll">全部恢复原文</button>
+      </div>
+      <div class="str-list" id="strList"></div>
+    </section>
+
+    <section class="panel" id="panel-json">
+      <h2>JSON 源码</h2>
+      <p class="desc">直接编辑完整配置 JSON。切到其他分组时会自动解析并同步到表单；解析失败会提示，不会覆盖已有编辑。</p>
+      <div class="card">
+        <div class="toolbar">
+          <button id="btnJsonFormat">格式化</button>
+          <button id="btnJsonReload">从表单重新生成</button>
+          <span class="spacer"></span>
+          <span class="muted" id="jsonStatus"></span>
+        </div>
+        <textarea id="jsonText" style="height:520px" spellcheck="false"></textarea>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-sign">
+      <h2>签名与发布</h2>
+      <p class="desc">生成与 App 端 RSA-SHA256 验签完全兼容的 <code>v1.&lt;body&gt;.&lt;sig&gt;</code> 信封。</p>
+      <div class="card">
+        <h3>签发私钥</h3>
+        <div class="toolbar">
+          <input type="file" id="keyFile" accept=".pem,.txt" style="max-width:420px">
+          <span class="muted" id="keyStatus">未加载</span>
+        </div>
+        <div class="notice">选择 <code>D:/dev/keys/fd-sky/private_key.pem</code>。私钥仅在浏览器内存中用于签名，页面不会上传任何内容。</div>
+      </div>
+      <div class="card">
+        <h3>生成结果</h3>
+        <div class="toolbar">
+          <button class="primary" id="btnSignPanel">生成签名信封</button>
+          <button id="btnVerify">验签自检</button>
+          <span class="spacer"></span>
+          <span id="verifyResult" class="verdict"></span>
+        </div>
+        <textarea id="envOut" placeholder="点击「生成签名信封」后，这里出现可直接覆盖 remote-config.txt 的单行内容" spellcheck="false"></textarea>
+        <div class="toolbar" style="margin-top:12px">
+          <button id="btnCopy">复制信封</button>
+          <button id="btnDownload">下载 remote-config.txt</button>
+          <span class="spacer"></span>
+          <span class="muted" id="envInfo"></span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>发布步骤</h3>
+        <ol class="steps">
+          <li>在上面分组里改好字段和文案，确认 <code>config_version</code> 已 +1。</li>
+          <li>点「生成签名信封」，再点「验签自检」确认 <span class="verdict ok">通过</span>。</li>
+          <li>复制结果，覆盖 Gitee 仓库 <code>sky-monitor/remote-config.txt</code> 并提交（GitHub 镜像也可同步一份）。</li>
+          <li>手机端下次启动会自动拉取、验签、注入；日志出现 <code>远程配置已更新</code> 即生效，无需发版、不会触发强制更新。</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="bottombar">
+  <span class="muted mono" id="dirtyFlag"></span>
+  <span class="spacer"></span>
+  <button id="btnGenBody">生成 Body JSON</button>
+  <button class="primary" id="btnSignBar">生成签名信封</button>
+  <button id="btnCopyBar">复制信封</button>
+</div>
+
+<script id="seed" type="application/json">{"config_version":1,"note":"远程配置：接口域名/路径/buildkey/UDP进房/登录模板/超时/UI。改此文件无需发版。","api":{"sky_base":"https://live-as-sky-merge.game.163.com","mpay_base":"https://service.mkey.163.com","auth_host":"live-auth-sky-merge.game.163.com","auth_port":9393,"access_key":"1743442606-d40c11457eb186346a85d54a9bb38e9f9490f4df80f97b78194192df6ac6ddbf","level_id":3526133726,"level_id_str":"3526133726","game_id":"aecfs5n2y4aaaakd-g-ma75","mcount_app_key":"EEkEEXLymcNjM42yLY3Bn6AO15aGy4yq","jf_game_id":"ma75","pkg_channel":"netease","urs_udid":"c6a7e83cb7e33829b10553908f03780635d2ad88","http_timeout_secs":25,"paths":{"friend_gist":"/service/relationship/api/v1/get_all_friend_gist","online_friends":"/account/get_online_friends","find_previous":"/account/find_previous_or_empty","probe_online":"/service/social-feed/api/v1/get_user_feeds"}},"version":{"version":"0.16.9.431979","build_number":431979,"ua_appid":"Sky-Live-326231947","mpay_gv":"431979","mpay_gvn":"0.16.9","mpay_cv":"a5.16.0","mpay_sv":"37"},"join":{"sv":443,"cv":5131,"lh":21316,"gateway":"115.236.156.238","gateway_port":10209},"session":{"ttl_secs":43200},"ui":{"login":{"show_logs_card":true,"logs_max_entries":5,"footer_text":"凭据仅保存在本机 · 登录一次后自动恢复，无需重复登录"}},"strings":{"10 秒":"10 秒","30 秒":"30 秒","5 秒":"5 秒","60 秒":"60 秒","APP 推送测试":"APP 推送测试","APP 通知权限已开启，后台监控通知可正常显示":"APP 通知权限已开启，后台监控通知可正常显示","B站":"B站","FdVoyeurism-Sky（以下简称“本软件”）由朝闻网络工作室（以下简称“本工作室”）开发并运营。本工作室非常重视您的隐私。本隐私政策是针对本工作室的本软件业务做出的隐私方面的陈述与承诺。本《隐私政策》（下称“本协议”）在制定时充分考虑到您的需求，您全面了解我们的个人信息收集和使用惯例，同时确保您最终能控制提供给我们的个人信息，这一点至关重要。本隐私政策规定本工作室如何收集、使用、披露、处理和存储您使用本软件时提供的信息。本隐私政策下“个人信息”指通过信息本身或通过关联其他信息后能够识别特定个人的数据。本工作室将严格遵守本隐私政策来使用这些信息。":"FdVoyeurism-Sky（以下简称“本软件”）由朝闻网络工作室（以下简称“本工作室”）开发并运营。本工作室非常重视您的隐私。本隐私政策是针对本工作室的本软件业务做出的隐私方面的陈述与承诺。本《隐私政策》（下称“本协议”）在制定时充分考虑到您的需求，您全面了解我们的个人信息收集和使用惯例，同时确保您最终能控制提供给我们的个人信息，这一点至关重要。本隐私政策规定本工作室如何收集、使用、披露、处理和存储您使用本软件时提供的信息。本隐私政策下“个人信息”指通过信息本身或通过关联其他信息后能够识别特定个人的数据。本工作室将严格遵守本隐私政策来使用这些信息。","FdVoyeurism-Sky（以下简称“本软件”）由朝闻网络工作室（以下简称“本工作室”）开发并运营，是一款为您提供好友上线状态监测与消息推送提醒的非商业性质应用。本工作室在此特别提醒用户认真阅读、充分理解本《用户协议》（下称“本协议”）。用户应认真阅读、充分理解本协议中各条款，特别涉及免除或者限制本工作室责任、争议解决和法律适用的条款。请用户审慎阅读并选择接受或不接受本协议（未成年人应在法定监护人陪同下阅读）。用户使用本软件功能的行为将视为对本协议的接受，并同意接受本协议各项条款的约束。如用户不同意本协议，请勿使用任何本软件功能。本工作室有权修订本协议，更新后的协议条款将在官方网站或应用内公布，自修订协议声明的生效之日起生效。":"FdVoyeurism-Sky（以下简称“本软件”）由朝闻网络工作室（以下简称“本工作室”）开发并运营，是一款为您提供好友上线状态监测与消息推送提醒的非商业性质应用。本工作室在此特别提醒用户认真阅读、充分理解本《用户协议》（下称“本协议”）。用户应认真阅读、充分理解本协议中各条款，特别涉及免除或者限制本工作室责任、争议解决和法律适用的条款。请用户审慎阅读并选择接受或不接受本协议（未成年人应在法定监护人陪同下阅读）。用户使用本软件功能的行为将视为对本协议的接受，并同意接受本协议各项条款的约束。如用户不同意本协议，请勿使用任何本软件功能。本工作室有权修订本协议，更新后的协议条款将在官方网站或应用内公布，自修订协议声明的生效之日起生效。","Miuix 风格卡片 + 真·液态玻璃底栏，浅色/深色两套配色":"Miuix 风格卡片 + 真·液态玻璃底栏，浅色/深色两套配色","OOBE 引导流程、光晕动画与界面设计参考":"OOBE 引导流程、光晕动画与界面设计参考","QQ 号":"QQ 号","Rust 核心 + JNI，ARM64 16KB 页对齐，兼容 Android 17":"Rust 核心 + JNI，ARM64 16KB 页对齐，兼容 Android 17","^\\\\s*(?:付款方留言|付款人留言|付款方|付款人|留言)\\\\s*[:：]?\\\\s*":"^\\\\s*(?:付款方留言|付款人留言|付款方|付款人|留言)\\\\s*[:：]?\\\\s*","event（默认：{0}）":"event（默认：{0}）","iOS / 安卓 × 邮箱 / 手机号四种方式，记住密码与凭证自动恢复":"iOS / 安卓 × 邮箱 / 手机号四种方式，记住密码与凭证自动恢复","iOS · 手机号短信":"iOS · 手机号短信","iOS · 邮箱密码":"iOS · 邮箱密码","keyword1（默认：{0}）":"keyword1（默认：{0}）","keyword2（默认：{0}）":"keyword2（默认：{0}）","keyword3（默认：{0}）":"keyword3（默认：{0}）","vivo 安全验证":"vivo 安全验证","vivo 新设备登录，请选择验证方式完成身份验证":"vivo 新设备登录，请选择验证方式完成身份验证","vivo 滑块未返回 ticket，请重试":"vivo 滑块未返回 ticket，请重试","vivo 滑块页面加载失败（{0}），请检查网络后重试":"vivo 滑块页面加载失败（{0}），请检查网络后重试","vivo 要求安全验证，请完成下方滑块后继续":"vivo 要求安全验证，请完成下方滑块后继续","vivo 账号密码":"vivo 账号密码","vivo 需短信二次验证，验证码已发送，请输入":"vivo 需短信二次验证，验证码已发送，请输入","{0} 上线了":"{0} 上线了","{0} 已选":"{0} 已选","{0} 离线了":"{0} 离线了","{0} 笔":"{0} 笔","{0}账号":"{0}账号","① 自启动 / 允许后台运行":"① 自启动 / 允许后台运行","② 省电策略设为「无限制 / 允许后台高耗电」":"② 省电策略设为「无限制 / 允许后台高耗电」","③ 最近任务里把本 App 加锁 / 锁定后台":"③ 最近任务里把本 App 加锁 / 锁定后台","★ 特关好友上线":"★ 特关好友上线","《 用户协议 》":"《 用户协议 》","《 隐私政策 》":"《 隐私政策 》","《用户协议》":"《用户协议》","《隐私政策》":"《隐私政策》","一机一码一卡密授权。请填写你的 QQ 号，复制生成的机器码发给授权方，取得授权码后粘贴激活。":"一机一码一卡密授权。请填写你的 QQ 号，复制生成的机器码发给授权方，取得授权码后粘贴激活。","上线微信推送":"上线微信推送","上线总次数":"上线总次数","上线推送":"上线推送","上线提醒":"上线提醒","上线统计详情":"上线统计详情","下一步":"下一步","下载失败：{0}（可点重试或用浏览器打开）":"下载失败：{0}（可点重试或用浏览器打开）","下载完成，正在安装…":"下载完成，正在安装…","下载更新":"下载更新","与":"与","专属模板":"专属模板","中找到":"中找到","为了给您提供更好的服务，您需要阅读并同意":"为了给您提供更好的服务，您需要阅读并同意","为流畅而造":"为流畅而造","九游":"九游","二次验证短信码":"二次验证短信码","二维码图片下载失败，请用下方按钮复制链接到浏览器打开":"二维码图片下载失败，请用下方按钮复制链接到浏览器打开","二维码图片已生成，请用微信扫码（可长按保存）":"二维码图片已生成，请用微信扫码（可长按保存）","二维码获取失败":"二维码获取失败","今日榜":"今日榜","作者 · GitHub":"作者 · GitHub","保存":"保存","保存配置":"保存配置","停止":"停止","停止监控":"停止监控","允许发送通知（上线推送）":"允许发送通知（上线推送）","允许自启动与后台运行":"允许自启动与后台运行","允许访问网络（必需）":"允许访问网络（必需）","允许读取应用列表":"允许读取应用列表","光遇账号":"光遇账号","全局模板":"全局模板","全局默认模板":"全局默认模板","全部":"全部","关于":"关于","关注二维码":"关注二维码","关注二维码图片下载失败，可复制下方链接用浏览器打开":"关注二维码图片下载失败，可复制下方链接用浏览器打开","关注二维码已生成，请用微信扫码关注测试号（可长按保存）":"关注二维码已生成，请用微信扫码关注测试号（可长按保存）","关注二维码链接":"关注二维码链接","关注测试号二维码":"关注测试号二维码","关闭":"关闭","切后台被杀多为系统省电策略所致。请按机型放行以下三项，监控才能常驻：":"切后台被杀多为系统省电策略所致。请按机型放行以下三项，监控才能常驻：","删除模板":"删除模板","刷新":"刷新","刷新好友":"刷新好友","刷新模板":"刷新模板","刷新模板列表":"刷新模板列表","刷新粉丝":"刷新粉丝","加载中…":"加载中…","华为":"华为","华为登录二维码":"华为登录二维码","华为设备确认码":"华为设备确认码","华为账号扫码登录":"华为账号扫码登录","协议与声明":"协议与声明","原生内核":"原生内核","原生调用异常":"原生调用异常","发现新版本":"发现新版本","发送中":"发送中","取消":"取消","取消扫码":"取消扫码","同意并继续":"同意并继续","后台保活":"后台保活","后台常驻 · 每 5 秒检查一次":"后台常驻 · 每 5 秒检查一次","后台每 5 秒轮询在线状态，仅拉取在线接口，低耗低延迟":"后台每 5 秒轮询在线状态，仅拉取在线接口，低耗低延迟","后台监控状态":"后台监控状态","启动":"启动","命由我作，福自己求":"命由我作，福自己求","四级日志回调按等级着色，账号状态与轮询过程清晰可辨":"四级日志回调按等级着色，账号状态与轮询过程清晰可辨","国服":"国服","图形验证码":"图形验证码","圆圈=监控 · 图钉=置顶 · 星标=特关(特殊提示音/自定义推送，点星标旁的⚙配置)":"圆圈=监控 · 图钉=置顶 · 星标=特关(特殊提示音/自定义推送，点星标旁的⚙配置)","在浏览器打开 GitHub 主页":"在浏览器打开 GitHub 主页","在线":"在线","基础设置":"基础设置","处理中...":"处理中...","复制{0}":"复制{0}","复制机器码":"复制机器码","好友":"好友","好友上线":"好友上线","好友上线提醒（弹窗）":"好友上线提醒（弹窗）","好友上线时发出的 APP 本机推送，需允许悬浮通知才会弹出":"好友上线时发出的 APP 本机推送，需允许悬浮通知才会弹出","好友上线监控运行中":"好友上线监控运行中","好友上线监测 · 微信推送":"好友上线监测 · 微信推送","好友上线通知":"好友上线通知","好友监控":"好友监控","好友离线":"好友离线","字段固定 name / event / time / keyword1 / keyword2 / keyword3":"字段固定 name / event / time / keyword1 / keyword2 / keyword3","安卓":"安卓","安卓 · 手机号短信":"安卓 · 手机号短信","安卓 · 邮箱密码":"安卓 · 邮箱密码","安装包校验未通过":"安装包校验未通过","定时查询":"定时查询","实名信息":"实名信息","实时跟随":"实时跟随","密码":"密码","尚未注册（首次登录后自动注册）":"尚未注册（首次登录后自动注册）","已下载":"已下载","已关闭：上线消息使用 APP 本机通知":"已关闭：上线消息使用 APP 本机通知","已发送":"已发送","已启用":"已启用","已实现的功能":"已实现的功能","已开启：上线消息发到微信公众号":"已开启：上线消息发到微信公众号","已暂停":"已暂停","已登录，凭据已保存":"已登录，凭据已保存","已监控":"已监控","已选":"已选","常驻通知，显示监控运行状态":"常驻通知，显示监控运行状态","应用":"应用","应用图标":"应用图标","开启 APP 通知权限":"开启 APP 通知权限","开始使用":"开始使用","开源组件":"开源组件","异常":"异常","当前 {0}  →  最新 {1}":"当前 {0}  →  最新 {1}","当前安装包不是官方签名（可能被修改），为保障账号安全，请到官方渠道重新下载安装。":"当前安装包不是官方签名（可能被修改），为保障账号安全，请到官方渠道重新下载安装。","彩色日志":"彩色日志","微信推送已关闭：上线提醒默认使用 APP 本机通知":"微信推送已关闭：上线提醒默认使用 APP 本机通知","微信推送已开启：上线提醒将发送到微信公众号":"微信推送已开启：上线提醒将发送到微信公众号","微信推送（可选）":"微信推送（可选）","微信测试号":"微信测试号","微信测试号扫码自动获取 appid / appsecret / openid":"微信测试号扫码自动获取 appid / appsecret / openid","微信登录二维码":"微信登录二维码","总榜":"总榜","恢复跟随":"恢复跟随","恢复默认":"恢复默认","您可以在":"您可以在","您可以稍后设置下列必要权限":"您可以稍后设置下列必要权限","感谢每一位支持者":"感谢每一位支持者","我已仔细阅读并同意上述条款":"我已仔细阅读并同意上述条款","我知道了":"我知道了","或":"或","或用华为账号 App 扫码登录":"或用华为账号 App 扫码登录","手机号":"手机号","手机号 / 用户名":"手机号 / 用户名","手机号 / 账号":"手机号 / 账号","手机号短信":"手机号短信","才可继续使用 FdVoyeurism-Sky，我们将严格遵守相关法律法规和隐私政策以保护您的个人信息。":"才可继续使用 FdVoyeurism-Sky，我们将严格遵守相关法律法规和隐私政策以保护您的个人信息。","打赏":"打赏","打赏榜单":"打赏榜单","打赏笔数":"打赏笔数","扫码登录":"扫码登录","扫码超时，请重新获取二维码":"扫码超时，请重新获取二维码","扫码配置":"扫码配置","拉取好友列表并勾选目标，监控名单本地保存":"拉取好友列表并勾选目标，监控名单本地保存","授权已失效或本机已被封禁，请重新激活或联系授权方":"授权已失效或本机已被封禁，请重新激活或联系授权方","授权码":"授权码","授权码与 QQ + 设备绑定：机器码本设备固定，换 QQ 不变；退群按 QQ 反查并封禁设备。":"授权码与 QQ + 设备绑定：机器码本设备固定，换 QQ 不变；退群按 QQ 反查并封禁设备。","排名":"排名","接收者（下拉选粉丝，留空取第一个）":"接收者（下拉选粉丝，留空取第一个）","推送":"推送","推送内容":"推送内容","推送方式":"推送方式","推送模板（当前全局：{0}）":"推送模板（当前全局：{0}）","提交验证并登录":"提交验证并登录","改用密码登录":"改用密码登录","改用短信验证码登录":"改用短信验证码登录","数据来自公开打赏记录 · 已对昵称中的号码打码":"数据来自公开打赏记录 · 已对昵称中的号码打码","文件过小({0}B)，疑似 downloads 到错误页面":"文件过小({0}B)，疑似 downloads 到错误页面","新设备验证 · 选择验证方式":"新设备验证 · 选择验证方式","无法打开应用详情，请到系统设置手动查找":"无法打开应用详情，请到系统设置手动查找","日志实时跟随":"日志实时跟随","旧版本":"旧版本","昨日榜":"昨日榜","显示密码":"显示密码","显示本地缓存，联网后自动更新":"显示本地缓存，联网后自动更新","暂停跟随":"暂停跟随","暂无上线记录":"暂无上线记录","暂无好友，点击「刷新好友」重试":"暂无好友，点击「刷新好友」重试","暂无打赏记录":"暂无打赏记录","暂无模板，请先扫码或刷新":"暂无模板，请先扫码或刷新","暂无粉丝，请先扫码或刷新":"暂无粉丝，请先扫码或刷新","更新于 {0}":"更新于 {0}","更新日志":"更新日志","最近":"最近","最近上线":"最近上线","服务器":"服务器","服务未就绪":"服务未就绪","未登录":"未登录","未知错误":"未知错误","本应用的引导流程、动效与协议文档参考了以下项目：":"本应用的引导流程、动效与协议文档参考了以下项目：","本机尚未激活，请填写 QQ 与授权码完成激活":"本机尚未激活，请填写 QQ 与授权码完成激活","本版本已停止支持，必须更新后才能继续使用":"本版本已停止支持，必须更新后才能继续使用","本项目基于以下开源组件构建：":"本项目基于以下开源组件构建：","机器码":"机器码","机器码已复制":"机器码已复制","机器码（本设备固定，换 QQ 不变）":"机器码（本设备固定，换 QQ 不变）","权限设置":"权限设置","查看运行日志":"查看运行日志","查询在线":"查询在线","校验中…":"校验中…","桌面图标":"桌面图标","检测「离线→在线」跃变，自动推送微信公众号模板消息；特关好友可用专属模板与内容":"检测「离线→在线」跃变，自动推送微信公众号模板消息；特关好友可用专属模板与内容","检测到你的账号在其它设备登录，本软件的监控已自动停止，以避免与官方客户端互相挤号。\\n\\n":"检测到你的账号在其它设备登录，本软件的监控已自动停止，以避免与官方客户端互相挤号。\\n\\n","检测到风险，请完成下方官方滑块验证后继续。":"检测到风险，请完成下方官方滑块验证后继续。","模板 ID（可下拉选择）":"模板 ID（可下拉选择）","模板与粉丝":"模板与粉丝","模板与粉丝下拉选择、自定义推送内容、增删模板、关注二维码":"模板与粉丝下拉选择、自定义推送内容、增删模板、关注二维码","模板内容（含 {{xxx.DATA}}）":"模板内容（含 {{xxx.DATA}}）","模板标题":"模板标题","模板管理":"模板管理","正在下载 {0}%":"正在下载 {0}%","正在发送验证码…":"正在发送验证码…","正在完成二次验证…":"正在完成二次验证…","正在完成设备确认…":"正在完成设备确认…","正在完成身份验证…":"正在完成身份验证…","正在恢复登录状态…":"正在恢复登录状态…","正在提交安全验证…":"正在提交安全验证…","正在检查更新 ...":"正在检查更新 ...","正在注册新设备…":"正在注册新设备…","正在登录并连接…":"正在登录并连接…","正在获取华为登录二维码…":"正在获取华为登录二维码…","每 5 秒检查 · 已监控 {0} 位好友":"每 5 秒检查 · 已监控 {0} 位好友","每次上线时间（最新在前）":"每次上线时间（最新在前）","测试推送":"测试推送","清空":"清空","清空记录":"清空记录","渠道登录走各自官方协议，凭据仅保存在本机":"渠道登录走各自官方协议，凭据仅保存在本机","滑块加载失败：{0}":"滑块加载失败：{0}","滑块组件加载失败：{0}":"滑块组件加载失败：{0}","激活并继续":"激活并继续","焕新后需重新登录一次才会使用新设备；已登录会话不受影响。":"焕新后需重新登录一次才会使用新设备；已登录会话不受影响。","焕新失败：{0}":"焕新失败：{0}","焕新设备":"焕新设备","版本 {0}":"版本 {0}","特关":"特关","特关好友上线（特殊提示音）":"特关好友上线（特殊提示音）","特关推送配置 · {0}":"特关推送配置 · {0}","特别关注的好友上线时使用的独立提示音（来电铃声）":"特别关注的好友上线时使用的独立提示音（来电铃声）","特别致谢":"特别致谢","用户协议":"用户协议","用户协议与隐私政策的文档结构参考":"用户协议与隐私政策的文档结构参考","用自定义内容创建模板":"用自定义内容创建模板","界面主题":"界面主题","登录二维码":"登录二维码","登录二维码链接":"登录二维码链接","登录光遇账号 · 监控好友上线":"登录光遇账号 · 监控好友上线","登录平台":"登录平台","登录并连接":"登录并连接","登录成功，正在进入…":"登录成功，正在进入…","登录操作的过程会显示在这里":"登录操作的过程会显示在这里","登录方式":"登录方式","登录设备":"登录设备","监控":"监控","监控名单":"监控名单","监控已停止。重新打开软件会自动用原凭证恢复，无需验证码":"监控已停止。重新打开软件会自动用原凭证恢复，无需验证码","监控未启动":"监控未启动","监控运行中":"监控运行中","短信验证码":"短信验证码","确认码无效或已过期，请重新点「登录」获取新确认码":"确认码无效或已过期，请重新点「登录」获取新确认码","等待扫码":"等待扫码","等待扫码确认…":"等待扫码确认…","简体中文":"简体中文","系统通知渠道的声音无法由 App 修改，点上面按钮到系统里设置，特关好友上线会用不同铃声。":"系统通知渠道的声音无法由 App 修改，点上面按钮到系统里设置，特关好友上线会用不同铃声。","继续":"继续","网易邮箱":"网易邮箱","置顶":"置顶","自动添加":"自动添加","自定义模板":"自定义模板","若下载失败可点此用浏览器打开":"若下载失败可点此用浏览器打开","若后台通知只进通知栏，请在该页面允许悬浮通知与声音":"若后台通知只进通知栏，请在该页面允许悬浮通知与声音","若跳转后找不到对应开关，请在系统设置搜索「自启动」「省电」或「后台运行」，按机型操作。":"若跳转后找不到对应开关，请在系统设置搜索「自启动」「省电」或「后台运行」，按机型操作。","获取中":"获取中","获取验证码":"获取验证码","触发图形验证码，请输入下方图片字符后重新点「获取验证码」":"触发图形验证码，请输入下方图片字符后重新点「获取验证码」","记住密码":"记住密码","设备已焕新，下次登录生效":"设备已焕新，下次登录生效","设备焕新":"设备焕新","设置":"设置","设置完毕":"设置完毕","设置特殊提示音（铃声 / 响铃 / 悬浮）":"设置特殊提示音（铃声 / 响铃 / 悬浮）","该手机号绑定了 {0} 个账号，请选择：":"该手机号绑定了 {0} 个账号，请选择：","该账号未开放短信验证，请选择一种方式完成身份验证":"该账号未开放短信验证，请选择一种方式完成身份验证","语言":"语言","请先发送上行短信，再点登录":"请先发送上行短信，再点登录","请先填写 QQ 号":"请先填写 QQ 号","请用华为账号 App 扫描二维码并在手机上确认":"请用华为账号 App 扫描二维码并在手机上确认","请用华为账号 App 扫码并在手机上确认登录":"请用华为账号 App 扫码并在手机上确认登录","请输入 vivo 账号密码完成身份验证":"请输入 vivo 账号密码完成身份验证","请输入密码":"请输入密码","请输入手机号和验证码":"请输入手机号和验证码","请输入渠道账号/手机号":"请输入渠道账号/手机号","请输入短信验证码":"请输入短信验证码","请输入设备确认验证码":"请输入设备确认验证码","请输入账号实名对应的身份证号完成身份验证":"请输入账号实名对应的身份证号完成身份验证","请输入账号密码":"请输入账号密码","请输入身份证号":"请输入身份证号","请输入验证码":"请输入验证码","请选择验证方式":"请选择验证方式","账号 {0}":"账号 {0}","账号密码":"账号密码","账号已被挤下线":"账号已被挤下线","账号登录":"账号登录","跟随系统":"跟随系统","跳转应用详情（自启动在此页）":"跳转应用详情（自启动在此页）","跳转省电设置":"跳转省电设置","身份证号":"身份证号","身份验证 · 为确认您已阅读并理解上述协议条款，请在同意前输入以下验证码：{0}":"身份验证 · 为确认您已阅读并理解上述协议条款，请在同意前输入以下验证码：{0}","身份验证 · 为确认您已阅读并理解上述隐私政策，请在同意时输入以下验证码：{0}":"身份验证 · 为确认您已阅读并理解上述隐私政策，请在同意时输入以下验证码：{0}","轮询间隔":"轮询间隔","软件授权":"软件授权","运行日志":"运行日志","返回":"返回","返回上一步":"返回上一步","这个好友上线时，用下面选的模板和内容推送；模板留空则沿用全局模板，字段留空则沿用全局默认内容。":"这个好友上线时，用下面选的模板和内容推送；模板留空则沿用全局模板，字段留空则沿用全局默认内容。","这是一条本机通知，好友上线提醒将使用此方式":"这是一条本机通知，好友上线提醒将使用此方式","退出":"退出","退出/切换":"退出/切换","选择好友后启动常驻服务":"选择好友后启动常驻服务","选择要登录的游戏账号":"选择要登录的游戏账号","通知设置（悬浮通知 / 声音）":"通知设置（悬浮通知 / 声音）","邮箱密码":"邮箱密码","配置特关推送内容":"配置特关推送内容","重新打开本软件即可静默恢复登录（无需验证码），恢复后可重新启动监控。":"重新打开本软件即可静默恢复登录（无需验证码），恢复后可重新启动监控。","重试下载":"重试下载","链接已复制，可粘贴到浏览器打开":"链接已复制，可粘贴到浏览器打开","隐私政策":"隐私政策","隐藏密码":"隐藏密码","首次登录自动注册网易设备身份，设置页可手动焕新，兼容动态 AES 密钥":"首次登录自动注册网易设备身份，设置页可手动焕新，兼容动态 AES 密钥","验证码":"验证码","验证码已发至 {0}":"验证码已发至 {0}","验证码已发送，请查收短信":"验证码已发送，请查收短信","验证通过，短信验证码已发送":"验证通过，短信验证码已发送","（作者未填写更新日志）":"（作者未填写更新日志）"}}</script>
+<script id="pubkey" type="text/plain">MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA61PKH3TzOfOHx0mGAleIOPNkQItTuEM0MHPTmQJ0xiWAs9QT3VVZ0UUmIpCetohteMzhlvOcIHb0wTuworA0u56zeTk/zQSHXkiZKQIChTGzbNlmfPigJ6cqghZO3yjRwfLKo0IGe1HalTFbV3tNfIEM3NkVsntdRlf+f4CHDvJn1Jj5nraxXYLNkhvJrNScQyN5G5gEw13+9e0UmDBOabLCKDkvEZOc6+PzGnvbDt+X8WkSd+ftiacxis+wzxiIyIrkYEhcdYgPthBM7LXjP1Ak/EDGL33zji1jgfXi9TycMReoXG/n01j1RNIJWVFrAgKy4d1eLNm14kEC8GfaswIDAQAB</script>
+<script>
+(function(){
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const seedText = $('#seed').textContent.trim();
+let cfg;
+try { cfg = JSON.parse(seedText); } catch(e){ cfg = {}; console.error('seed parse',e); }
+const PUB = $('#pubkey').textContent.trim();
+let privateKeyPem = '';
+let currentPanel = 'basic';
+let jsonEditing = false;
+
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function getPath(o,p){ return p.split('.').reduce((a,k)=>a==null?undefined:a[k],o); }
+function setPath(o,p,v){
+  const seg=p.split('.'); let a=o;
+  for(let i=0;i<seg.length-1;i++){ if(a[seg[i]]==null||typeof a[seg[i]]!=='object') a[seg[i]]={}; a=a[seg[i]]; }
+  a[seg[seg.length-1]]=v;
+}
+function delPath(o,p){
+  const seg=p.split('.'); let a=o;
+  for(let i=0;i<seg.length-1;i++){ a=a&&a[seg[i]]; if(!a) return; }
+  if(a) delete a[seg[seg.length-1]];
+}
+function bodyText(){ return JSON.stringify(cfg); }
+function countFields(){
+  let n=0;
+  (function walk(o){
+    if(!o||typeof o!=='object') return;
+    if(Array.isArray(o)){ n++; return; }
+    for(const k in o){ const v=o[k]; if(v&&typeof v==='object'&&!Array.isArray(v)) walk(v); else n++; }
+  })(cfg);
+  return n;
+}
+function utf8Len(s){ return new TextEncoder().encode(s).length; }
+function updateStats(){
+  $('#statFields').textContent = countFields();
+  $('#statBytes').textContent = utf8Len(bodyText())+' B';
+  let ch=0; const st=cfg.strings||{};
+  for(const k in st) if(st[k]!==k) ch++;
+  $('#statChanged').textContent = ch;
+  $('#dirtyFlag').textContent = ch? '文案已改 '+ch+' 条' : '';
+}
+
+const GROUPS = {
+  basic:[
+    ['config_version','配置版本号','number','每次改动 +1，便于确认客户端是否拉到新配置'],
+    ['note','备注','text','']
+  ],
+  api:[
+    ['api.sky_base','Sky 主域名','text',''],
+    ['api.mpay_base','支付域名','text',''],
+    ['api.auth_host','认证主机','text',''],
+    ['api.auth_port','认证端口','number',''],
+    ['api.access_key','access_key','text','敏感值，改前确认'],
+    ['api.level_id','level_id','text',''],
+    ['api.level_id_str','level_id 字符串','text',''],
+    ['api.game_id','game_id','text',''],
+    ['api.mcount_app_key','mcount_app_key','text',''],
+    ['api.jf_game_id','积分游戏 ID','text',''],
+    ['api.pkg_channel','渠道标识','text',''],
+    ['api.urs_udid','URS UDID','text',''],
+    ['api.http_timeout_secs','HTTP 超时（秒）','number','']
+  ],
+  paths:[
+    ['api.paths.friend_gist','好友概要','text',''],
+    ['api.paths.online_friends','在线好友','text',''],
+    ['api.paths.find_previous','历史查询','text',''],
+    ['api.paths.probe_online','在线探测','text','']
+  ],
+  version:[
+    ['version.version','客户端版本号','text',''],
+    ['version.build_number','build_number','number',''],
+    ['version.ua_appid','UA appid','text',''],
+    ['version.mpay_gv','mpay_gv','text',''],
+    ['version.mpay_gvn','mpay_gvn','text',''],
+    ['version.mpay_cv','mpay_cv','text',''],
+    ['version.mpay_sv','mpay_sv','text','']
+  ],
+  join:[
+    ['join.sv','sv','number',''],
+    ['join.cv','cv','number',''],
+    ['join.lh','lh','number',''],
+    ['join.gateway','网关 IP','text',''],
+    ['join.gateway_port','网关端口','number',''],
+    ['join.hashes','HASHES 数组','array','逗号分隔 u64；留空=不下发'],
+    ['join.netversion','NETVERSION 数组','array','逗号分隔 u16；留空=不下发']
+  ],
+  session:[
+    ['session.ttl_secs','会话有效期（秒）','number','']
+  ],
+  ui:[
+    ['ui.login.show_logs_card','登录页显示日志卡片','bool',''],
+    ['ui.login.logs_max_entries','日志卡片条数','number','0-50'],
+    ['ui.login.footer_text','登录页页脚文案','text','']
+  ]
+};
+
+function fieldHtml(def){
+  const [path,label,type,hint]=def;
+  const v=getPath(cfg,path);
+  const wide = type==='array' || String(v).length>60 ? ' wide':'';
+  let input='';
+  if(type==='bool'){
+    input='<div class="checkbox-row"><input type="checkbox" data-path="'+path+'" data-type="bool" '+(v?'checked':'')+'><span class="muted">已启用</span></div>';
+  } else if(type==='array'){
+    const val=Array.isArray(v)?v.join(','):(v==null?'':String(v));
+    input='<input class="mono" data-path="'+path+'" data-type="array" value="'+escapeAttr(val)+'" placeholder="留空不下发">';
+  } else if(type==='number'){
+    input='<input class="mono" data-path="'+path+'" data-type="number" value="'+escapeAttr(v==null?'':String(v))+'">';
+  } else {
+    input='<input data-path="'+path+'" data-type="text" value="'+escapeAttr(v==null?'':String(v))+'">';
+  }
+  return '<div class="field'+wide+'"><label>'+label+'<span class="path">'+path+'</span></label>'+input+
+    (hint?'<div class="hint">'+hint+'</div>':'')+'</div>';
+}
+function escapeAttr(s){ return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function renderFields(){
+  for(const [grid,defs] of Object.entries(GROUPS)){
+    const el=$('#grid-'+grid); if(!el) continue;
+    el.innerHTML=defs.map(fieldHtml).join('');
+  }
+  $('#strTotal').textContent=Object.keys(cfg.strings||{}).length;
+  renderStrings();
+}
+
+function renderStrings(){
+  const st=cfg.strings||{};
+  const q=$('#strSearch').value.trim().toLowerCase();
+  const only=$('#strOnlyChanged').checked;
+  const keys=Object.keys(st).sort((a,b)=>a.localeCompare(b,'zh-CN'));
+  const out=[];
+  for(const k of keys){
+    const v=st[k]; const changed=v!==k;
+    if(only&&!changed) continue;
+    if(q && !(k.toLowerCase().includes(q)||String(v).toLowerCase().includes(q))) continue;
+    out.push('<div class="str-row" data-key="'+escapeAttr(k)+'">'+
+      '<div class="str-key'+(changed?' changed':'')+'" title="'+escapeAttr(k)+'">'+escapeHtml(k)+'</div>'+
+      '<input data-str="'+escapeAttr(k)+'" value="'+escapeAttr(String(v))+'">'+
+      '<button data-reset="'+escapeAttr(k)+'" title="恢复原文">还原</button></div>');
+  }
+  $('#strList').innerHTML=out.join('')||'<div style="padding:18px;color:var(--muted)">没有匹配的文案</div>';
+}
+
+$('#navList').innerHTML=Object.keys(GROUPS).map(g=>{
+  const names={basic:'基础信息',api:'接口域名与鉴权',version:'版本与协议参数',join:'UDP 进房参数',session:'会话设置',ui:'界面配置'};
+  return '<button class="nav-item" data-panel="'+g+'">'+names[g]+'</button>';
+}).join('')+'<button class="nav-item" data-panel="strings">界面文案 <span class="cnt">'+Object.keys(cfg.strings||{}).length+'</span></button>';
+
+$$('.nav-item').forEach(b=>b.addEventListener('click',()=>{
+  if(jsonEditing && currentPanel!=='json'){ if(!syncJsonToCfg()) return; }
+  if(currentPanel==='json' && b.dataset.panel!=='json') jsonEditing=false;
+  currentPanel=b.dataset.panel;
+  $$('.nav-item').forEach(x=>x.classList.toggle('active',x===b));
+  $$('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+currentPanel));
+  if(currentPanel==='json' && !jsonEditing){ $('#jsonText').value=JSON.stringify(cfg,null,2); $('#jsonStatus').textContent=''; jsonEditing=false; }
+  if(currentPanel==='strings') renderStrings();
+  updateStats();
+}));
+$$('.nav-item')[0].classList.add('active');
+
+// 表单编辑
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset && t.dataset.path){
+    const type=t.dataset.type;
+    if(type==='number') setPath(cfg,t.dataset.path,t.value===''?'':Number(t.value));
+    else setPath(cfg,t.dataset.path,t.value);
+    updateStats();
+  }
+  if(t.dataset && t.dataset.str!==undefined){
+    if(!cfg.strings) cfg.strings={};
+    cfg.strings[t.dataset.str]=t.value;
+    const row=t.closest('.str-row'); if(row) row.querySelector('.str-key').classList.toggle('changed',t.value!==t.dataset.str);
+    updateStats();
+  }
+  if(t.id==='jsonText'){ jsonEditing=true; $('#jsonStatus').textContent='未同步（切走时自动解析）'; }
+  if(t.id==='strSearch') renderStrings();
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset && t.dataset.type==='bool'){ setPath(cfg,t.dataset.path,t.checked); updateStats(); }
+  if(t.dataset && t.dataset.type==='array'){
+    const arr=t.value.split(',').map(x=>x.trim()).filter(Boolean).map(Number);
+    if(arr.length && arr.every(Number.isFinite)) setPath(cfg,t.dataset.path,arr); else delPath(cfg,t.dataset.path);
+    updateStats();
+  }
+  if(t.id==='strOnlyChanged') renderStrings();
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-reset]'); if(!b) return;
+  const k=b.dataset.reset; cfg.strings[k]=k; renderStrings(); updateStats();
+});
+$('#btnStrResetAll').addEventListener('click',()=>{
+  if(!confirm('把所有文案恢复成代码原文？')) return;
+  for(const k in cfg.strings) cfg.strings[k]=k;
+  renderStrings(); updateStats();
+});
+
+function syncJsonToCfg(){
+  try{
+    const o=JSON.parse($('#jsonText').value);
+    if(!o||typeof o!=='object'||Array.isArray(o)) throw new Error('顶层必须是 object');
+    cfg=o; jsonEditing=false; $('#jsonStatus').textContent='已同步';
+    renderFields(); updateStats(); return true;
+  }catch(err){
+    $('#jsonStatus').textContent='JSON 解析失败：'+err.message;
+    $('#jsonStatus').style.color='var(--err)';
+    return false;
+  }
+}
+$('#btnJsonFormat').addEventListener('click',()=>{ if(syncJsonToCfg()) $('#jsonText').value=JSON.stringify(cfg,null,2); });
+$('#btnJsonReload').addEventListener('click',()=>{ $('#jsonText').value=JSON.stringify(cfg,null,2); $('#jsonStatus').textContent='已从表单重新生成'; jsonEditing=false; });
+
+$('#btnGenBody').addEventListener('click',()=>{
+  if(jsonEditing && !syncJsonToCfg()) return;
+  const s=bodyText();
+  $('#jsonText').value=JSON.stringify(cfg,null,2);
+  go('json');
+  alert('Body 已生成（'+utf8Len(s)+' B），可在 JSON 页查看。');
+});
+function go(panel){ const b=$('.nav-item[data-panel="'+panel+'"]'); if(b) b.click(); }
+
+// 加载信封
+$('#btnLoad').addEventListener('click',async()=>{
+  const src=prompt('粘贴 v1.<body>.<sig> 信封（会用内置公钥验签）：','');
+  if(!src) return;
+  const r=await verifyEnvelope(src.trim());
+  if(!r){ alert('验签失败：内容不是本私钥签发，或格式不对。'); return; }
+  try{
+    cfg=JSON.parse(r.body); jsonEditing=false; renderFields();
+    $('#jsonText').value=JSON.stringify(cfg,null,2); updateStats();
+    alert('已加载：'+Object.keys(cfg).length+' 个顶层字段，验签通过。');
+  }catch(err){ alert('body JSON 解析失败：'+err.message); }
+});
+
+// Base64url（与 Java URL_SAFE or NO_WRAP or NO_PADDING 一致）
+function b64u(buf){ return btoa(String.fromCharCode.apply(null,new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function unb64u(s){
+  s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='=';
+  const bin=atob(s); const a=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i);
+  return a;
+}
+function pemToDer(pem){
+  const b=pem.replace(/-----[^-]+-----/g,'').replace(/\s+/g,'');
+  const bin=atob(b); const a=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i);
+  return a;
+}
+async function importPrivate(){
+  if(!privateKeyPem) throw new Error('请先选择私钥文件');
+  return crypto.subtle.importKey('pkcs8',pemToDer(privateKeyPem),{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['sign']);
+}
+async function importPublic(){
+  return crypto.subtle.importKey('spki',pemToDer('-----BEGIN PUBLIC KEY-----\n'+PUB+'\n-----END PUBLIC KEY-----'),{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+}
+function verifyEnvelope(env){
+  const p=String(env).trim().split('.');
+  if(p.length!==3||p[0]!=='v1') return null;
+  const bodyBytes=unb64u(p[1]), sig=unb64u(p[2]);
+  return crypto.subtle.importKey('spki',pemToDer('-----BEGIN PUBLIC KEY-----\n'+PUB+'\n-----END PUBLIC KEY-----'),{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify'])
+    .then(k=>crypto.subtle.verify('RSASSA-PKCS1-v1_5',k,sig,bodyBytes))
+    .then(ok=>ok?{body:new TextDecoder().decode(bodyBytes)}:null)
+    .catch(()=>null);
+}
+$('#keyFile').addEventListener('change',async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  privateKeyPem=await f.text();
+  $('#keyStatus').textContent='已加载 '+f.name;
+  $('#keyStatus').style.color='var(--ok)';
+});
+
+async function sign(){
+  if(jsonEditing && !syncJsonToCfg()) return null;
+  const bodyBytes=new TextEncoder().encode(bodyText());
+  const key=await importPrivate();
+  const sig=await crypto.subtle.sign('RSASSA-PKCS1-v1_5',key,bodyBytes);
+  const env='v1.'+b64u(bodyBytes)+'.'+b64u(sig);
+  $('#envOut').value=env;
+  $('#envInfo').textContent='信封 '+utf8Len(env)+' B · body '+bodyBytes.length+' B';
+  return env;
+}
+$('#btnSignPanel').addEventListener('click',()=>sign().catch(err=>alert('签名失败：'+err.message)));
+$('#btnSignBar').addEventListener('click',()=>{ go('sign'); sign().catch(err=>alert('签名失败：'+err.message)); });
+$('#btnVerify').addEventListener('click',async()=>{
+  const env=$('#envOut').value.trim();
+  if(!env){ $('#verifyResult').textContent='先生成信封'; $('#verifyResult').className='verdict err'; return; }
+  const r=await verifyEnvelope(env);
+  $('#verifyResult').textContent=r?'验签通过':'验签失败';
+  $('#verifyResult').className='verdict '+(r?'ok':'err');
+});
+function copyEnv(){
+  const v=$('#envOut').value.trim();
+  if(!v){ alert('先生成信封'); return; }
+  navigator.clipboard.writeText(v).then(()=>alert('已复制到剪贴板')).catch(()=>{ $('#envOut').select(); document.execCommand('copy'); alert('已复制'); });
+}
+$('#btnCopy').addEventListener('click',copyEnv);
+$('#btnCopyBar').addEventListener('click',copyEnv);
+$('#btnDownload').addEventListener('click',()=>{
+  const v=$('#envOut').value.trim(); if(!v){ alert('先生成信封'); return; }
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([v],{type:'text/plain;charset=utf-8'}));
+  a.download='remote-config.txt'; a.click(); URL.revokeObjectURL(a.href);
+});
+
+renderFields();
+$('#jsonText').value=JSON.stringify(cfg,null,2);
+updateStats();
+})();
+</script>
+</body>
+</html>
