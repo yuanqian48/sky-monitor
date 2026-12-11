@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-11T16:24:41+08:00",
+  "updated_at": "2026-12-11T16:38:58+08:00",
   "count": 42,
   "records": [
     {
@@ -254,7 +254,7 @@
       "id": "f7aa30d52b0fdbf988e62cdd79108d8626d3b4b2",
       "amount": "30.00",
       "remark": "ID：mio。os如果能把特定好友置顶",
-      "payer": "留言 ID：mio。os如果能把特定好友置顶",
+      "payer": "mio",
       "paid_at": "2026-12-10T20:07:44+08:00",
       "source": "ocr"
     },
@@ -334,7 +334,7 @@
       "id": "ffff254e0368332ff6065660b8b9712b50367e8d",
       "amount": "20.00",
       "remark": "ID：mio，爱你老大",
-      "payer": "留言 ID：mio，爱你老大",
+      "payer": "mio",
       "paid_at": "2026-12-11T16:24:34+08:00",
       "source": "ocr"
     }
