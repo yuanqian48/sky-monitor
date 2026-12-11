@@ -2,7 +2,7 @@
 
 好友上线监测 · 微信公众号推送 · Rust 原生内核 Android 应用。
 
-> 应用显示名：**FdVoyeurism-Sky**，当前版本 **1.3.10**（versionCode 39）。
+> 应用显示名：**FdVoyeurism-Sky**，当前版本 **1.3.11**（versionCode 40）。
 
 本仓库只发布编译好的 APK 安装包，**不包含源代码**。仅提供正式版，不再提供 debug 包。
 
@@ -14,7 +14,7 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| `FdVoyeurism-Sky_1.3.10.apk` | 正式版（唯一发布形态） |
+| `FdVoyeurism-Sky_1.3.11.apk` | 正式版（唯一发布形态） |
 
 也可从 Gitee Releases 下载最新版：`https://gitee.com/mmmmmmmmmnnn/sky-monitor/releases`
 
