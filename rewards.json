@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-11T16:38:58+08:00",
-  "count": 42,
+  "updated_at": "2026-12-11T16:55:34+08:00",
+  "count": 43,
   "records": [
     {
       "id": "03bb3660d6a5529d42eeab9e3a28aad912f1d17b",
@@ -336,6 +336,14 @@
       "remark": "ID：mio，爱你老大",
       "payer": "mio",
       "paid_at": "2026-12-11T16:24:34+08:00",
+      "source": "ocr"
+    },
+    {
+      "id": "2e06913af416630fb6e731f05ca4b11f7e421873",
+      "amount": "30.00",
+      "remark": "",
+      "payer": "留言",
+      "paid_at": "2026-12-11T16:55:28+08:00",
       "source": "ocr"
     }
   ]
