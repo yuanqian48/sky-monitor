@@ -114,7 +114,12 @@
       <h2>接口域名与鉴权</h2>
       <p class="desc">对应 Rust 覆盖层 api.* 路径。留空会回退到编译常量，但这里默认带出的是线上值，改前请确认。</p>
       <div class="card"><h3>域名与主机</h3><div class="grid" id="grid-api"></div></div>
-      <div class="card"><h3>接口路径</h3><div class="grid" id="grid-paths"></div></div>
+    </section>
+
+    <section class="panel" id="panel-paths">
+      <h2>接口路径</h2>
+      <p class="desc">api.paths.* 对应业务接口 URL 路径。留空会回退到编译常量。</p>
+      <div class="card"><div class="grid" id="grid-paths"></div></div>
     </section>
 
     <section class="panel" id="panel-version">
@@ -132,8 +137,13 @@
     <section class="panel" id="panel-ui">
       <h2>界面配置</h2>
       <p class="desc">ui.login.* 由 Kotlin RemoteConfig.loginUi() 读取；页脚文案也可以到「文案」页搜索修改。</p>
-      <div class="card"><div class="grid" id="grid-session"></div></div>
       <div class="card"><h3>登录页</h3><div class="grid" id="grid-ui"></div></div>
+    </section>
+
+    <section class="panel" id="panel-session">
+      <h2>会话设置</h2>
+      <p class="desc">session.ttl_secs 控制会话有效期，单位秒（默认 43200 = 12 小时）。</p>
+      <div class="card"><div class="grid" id="grid-session"></div></div>
     </section>
 
     <section class="panel" id="panel-strings">
@@ -361,7 +371,7 @@ function renderStrings(){
 }
 
 $('#navList').innerHTML=Object.keys(GROUPS).map(g=>{
-  const names={basic:'基础信息',api:'接口域名与鉴权',version:'版本与协议参数',join:'UDP 进房参数',session:'会话设置',ui:'界面配置'};
+  const names={basic:'基础信息',api:'接口域名与鉴权',paths:'接口路径',version:'版本与协议参数',join:'UDP 进房参数',session:'会话设置',ui:'界面配置'};
   return '<button class="nav-item" data-panel="'+g+'">'+names[g]+'</button>';
 }).join('')+'<button class="nav-item" data-panel="strings">界面文案 <span class="cnt">'+Object.keys(cfg.strings||{}).length+'</span></button>';
 
