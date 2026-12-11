@@ -268,7 +268,7 @@ const GROUPS = {
     ['api.mpay_base','支付域名','text',''],
     ['api.auth_host','认证主机','text',''],
     ['api.auth_port','认证端口','number',''],
-    ['api.access_key','access_key','text','敏感值，改前确认'],
+    ['api.access_key','build-access-key（请求头 x-sky-build-access-key）','text','login 接口与游戏业务接口共用此值；对应 Rust access_key()，敏感值改前确认'],
     ['api.level_id','level_id','text',''],
     ['api.level_id_str','level_id 字符串','text',''],
     ['api.game_id','game_id','text',''],
